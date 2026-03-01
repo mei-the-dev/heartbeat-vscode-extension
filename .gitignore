@@ -1,0 +1,7 @@
+nodejs/
+out/
+node_modules/
+*.vsix
+crewai-venv/
+agent-squared/
+orchestrator-mcp/node_modules/

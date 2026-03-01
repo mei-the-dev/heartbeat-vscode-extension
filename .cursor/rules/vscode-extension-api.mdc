@@ -1,0 +1,59 @@
+---
+description: VS Code/Cursor extension framework patterns and APIs for Heartbeat
+globs: extension.ts,package.json,**/*.ts
+alwaysApply: false
+---
+
+# VS Code Extension Framework (Cursor IDE Compatible)
+
+Cursor uses the VS Code extension API. Key concepts:
+
+## Core Concepts
+- **VS Code API**: `import * as vscode from 'vscode'` — programmatic access to editor, workspace, commands, etc.
+- **Contribution Points**: Static JSON in `package.json` under `contributes` — commands, menus, keybindings, views, configuration.
+- **Activation Events**: When the extension loads (`onStartupFinished`, `onCommand:...`, `onView:...`). Commands auto-activate when invoked (VS Code 1.74+).
+
+## Extension Entry
+- `activate(context: vscode.ExtensionContext)` — runs when activation event fires
+- `deactivate()` — cleanup on shutdown/disable
+- Store disposables in `context.subscriptions.push(...)` for auto-cleanup
+
+## Contribution Points Used in Heartbeat
+- **commands**: Command IDs and titles for Command Palette
+- **menus**: `editor/context` (right-click), `editor/title/context` (tab right-click), `view/title`, `commandPalette`
+- **keybindings**: `key`, `mac`, `when` for shortcuts
+- **views** + **viewsContainers**: Sidebar/Activity Bar views
+- **viewsWelcome**: Empty-state content with `[Label](command:id)` links
+- **configuration**: Settings with `properties`, `type`, `default`, `description`
+
+## When Clauses (conditional visibility)
+- `editorTextFocus` — cursor in editor
+- `editorHasSelection` — text selected
+- `view == heartbeat.tasks` — specific view active
+- `resourceScheme == file` — file resource
+- Custom: `vscode.commands.executeCommand('setContext', 'key', value)` then `key == false`
+
+## Important APIs
+- `vscode.commands.registerCommand(id, handler)` — bind implementation
+- `vscode.window.createWebviewPanel`, `showInputBox`, `showQuickPick`, `showInformationMessage`
+- `vscode.window.createStatusBarItem`, `createTreeView`, `createOutputChannel`
+- `vscode.workspace.getConfiguration()`, `workspaceFolders`, `getWorkspaceFolder()`
+- `vscode.EventEmitter` — custom events; `.event` returns subscribe function
+- `vscode.Memento` — `context.workspaceState` / `globalState` for persistence
+
+## Webview
+- `createWebviewPanel(id, title, viewColumn, { enableScripts, retainContextWhenHidden })`
+- Use `postMessage` / `onDidReceiveMessage` for extension ↔ webview communication
+- CSP restricts inline scripts; use `webview.cspSource` for nonce if needed
+
+## Cursor-Specific
+- Composer/Chat: `composer.startComposerPrompt`, `aichat.newchataction` via `executeCommand`
+- Pass prompt as string (Composer) or `{ query: string }` (aichat)
+
+## UX Patterns Used in Heartbeat (v3.2)
+- **walkthroughs**: First-run onboarding in Getting Started
+- **viewsWelcome**: Empty-state with command links when `heartbeat.hasTasks == false`
+- **view/item/context**: Task tree right-click (focus, spawn, done, delete) via `viewItem =~ /task-.*/`
+- **explorer/context**: Add task for file (`!explorerResourceIsFolder`); command receives `Uri | Uri[]`
+- **command category**: "Heartbeat" for Command Palette grouping
+- **Quick Pick descriptions**: `description` field for discoverability

@@ -1,0 +1,17 @@
+nodejs/
+node_modules/
+.gitignore
+*.ts
+!out/
+tsconfig.json
+.vscode/launch.json
+agent-squared/
+crewai-venv/
+orchestrator-mcp/
+test_parallel_agents.py
+ARCHITECTURE.md
+test/
+out/test/
+out/**/*.test.js
+out/**/__mocks__/
+vitest.config.ts

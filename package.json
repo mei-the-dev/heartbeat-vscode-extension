@@ -1,0 +1,482 @@
+{
+  "name": "cursor-heartbeat",
+  "displayName": "Heartbeat Orchestrator",
+  "description": "Autonomous agentic heartbeat loop that orchestrates tasks and parallel Cursor AI agents",
+  "version": "3.2.0",
+  "publisher": "your-publisher-name",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Other",
+    "AI"
+  ],
+  "keywords": [
+    "heartbeat",
+    "orchestration",
+    "agent",
+    "cursor",
+    "autonomous",
+    "tasks",
+    "agentic-loop",
+    "parallel-agents"
+  ],
+  "activationEvents": [
+    "onStartupFinished",
+    "onCommand:heartbeat.openDashboard",
+    "onCommand:heartbeat.quickActions",
+    "onCommand:heartbeat.task.add",
+    "onCommand:heartbeat.task.addFromSelection",
+    "onCommand:heartbeat.agent.spawnForFile",
+    "onCommand:heartbeat.task.focus",
+    "onCommand:heartbeat.task.addForFile",
+    "onView:heartbeat.tasks"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "walkthroughs": [
+      {
+        "id": "heartbeat.walkthrough",
+        "title": "Heartbeat Orchestrator",
+        "description": "Get started with task orchestration and parallel AI agents in Cursor.",
+        "steps": [
+          {
+            "id": "openDashboard",
+            "title": "Open the Dashboard",
+            "description": "The Heartbeat dashboard is your control center. It shows tasks, agents, the current directive, and mode.\n\n[Open Dashboard](command:heartbeat.openDashboard)",
+            "media": { "markdown": "**Heartbeat Dashboard**\n\nThe dashboard shows Fleet (agents), Tasks, Directive, and Mode controls." }
+          },
+          {
+            "id": "addTask",
+            "title": "Add your first task",
+            "description": "Tasks track what you're working on. Add one from the sidebar, editor context menu, or dashboard.\n\n[Add Task](command:heartbeat.task.add)",
+            "completionEvents": ["onCommand:heartbeat.task.add"]
+          },
+          {
+            "id": "setMode",
+            "title": "Choose your mode",
+            "description": "**Paused** — no automatic beats. **Composer** — beats post to Cursor Composer. **Autonomous** — needs API key, runs fully automated.\n\n[Open Settings](command:heartbeat.configure)",
+            "completionEvents": ["onCommand:heartbeat.configure"]
+          },
+          {
+            "id": "triggerBeat",
+            "title": "Trigger a beat",
+            "description": "A beat sends context to the orchestrator. Trigger manually or let it run on a schedule.\n\n[Trigger Beat](command:heartbeat.triggerBeat)",
+            "completionEvents": ["onCommand:heartbeat.triggerBeat"]
+          }
+        ]
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "heartbeat-sidebar",
+          "title": "Heartbeat",
+          "icon": "$(pulse)"
+        }
+      ]
+    },
+    "views": {
+      "heartbeat-sidebar": [
+        {
+          "id": "heartbeat.tasks",
+          "name": "Tasks",
+          "contextualTitle": "Heartbeat Tasks"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "heartbeat.tasks",
+        "contents": "No tasks yet.\n\n[Add Task](command:heartbeat.task.add)\n[Open Dashboard](command:heartbeat.openDashboard)\n[Quick Actions](command:heartbeat.quickActions)",
+        "when": "heartbeat.hasTasks == false"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "heartbeat.task.add",
+          "when": "editorTextFocus",
+          "group": "heartbeat@1"
+        },
+        {
+          "command": "heartbeat.task.addFromSelection",
+          "when": "editorTextFocus && editorHasSelection",
+          "group": "heartbeat@2"
+        },
+        {
+          "command": "heartbeat.agent.spawnForFile",
+          "when": "editorTextFocus",
+          "group": "heartbeat@3"
+        }
+      ],
+      "editor/title/context": [
+        {
+          "command": "heartbeat.task.add",
+          "when": "resourceScheme == file",
+          "group": "heartbeat@1"
+        },
+        {
+          "command": "heartbeat.agent.spawnForFile",
+          "when": "resourceScheme == file",
+          "group": "heartbeat@2"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "heartbeat.openDashboard",
+          "when": "true"
+        },
+        {
+          "command": "heartbeat.triggerBeat",
+          "when": "true"
+        },
+        {
+          "command": "heartbeat.quickActions",
+          "when": "true"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "heartbeat.task.focus",
+          "when": "view == heartbeat.tasks && viewItem =~ /task-.*/"
+        },
+        {
+          "command": "heartbeat.task.spawnAgent",
+          "when": "view == heartbeat.tasks && viewItem =~ /task-(todo|in-progress|blocked)/"
+        },
+        {
+          "command": "heartbeat.task.markDone",
+          "when": "view == heartbeat.tasks && viewItem =~ /task-(todo|in-progress|blocked)/"
+        },
+        {
+          "command": "heartbeat.task.delete",
+          "when": "view == heartbeat.tasks && viewItem =~ /task-.*/"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "heartbeat.task.addForFile",
+          "when": "explorerResourceIsFolder == false",
+          "group": "heartbeat@1"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "heartbeat.task.add",
+          "when": "view == heartbeat.tasks",
+          "group": "navigation@1"
+        },
+        {
+          "command": "heartbeat.triggerBeat",
+          "when": "view == heartbeat.tasks",
+          "group": "navigation@2"
+        },
+        {
+          "command": "heartbeat.openDashboard",
+          "when": "view == heartbeat.tasks",
+          "group": "navigation@3"
+        },
+        {
+          "command": "heartbeat.task.clearDone",
+          "when": "view == heartbeat.tasks",
+          "group": "overflow@1"
+        },
+        {
+          "command": "heartbeat.setModeAutonomous",
+          "when": "view == heartbeat.tasks",
+          "group": "overflow@2"
+        },
+        {
+          "command": "heartbeat.setModeComposer",
+          "when": "view == heartbeat.tasks",
+          "group": "overflow@3"
+        },
+        {
+          "command": "heartbeat.setModePaused",
+          "when": "view == heartbeat.tasks",
+          "group": "overflow@4"
+        },
+        {
+          "command": "heartbeat.agents.showPanel",
+          "when": "view == heartbeat.tasks",
+          "group": "overflow@5"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "heartbeat.openDashboard",
+        "title": "Open Dashboard",
+        "category": "Heartbeat",
+        "icon": "$(pulse)"
+      },
+      {
+        "command": "heartbeat.showStatus",
+        "title": "Show Current Directive",
+        "category": "Heartbeat"
+      },
+      {
+        "command": "heartbeat.configure",
+        "title": "Configure Settings",
+        "category": "Heartbeat"
+      },
+      {
+        "command": "heartbeat.triggerBeat",
+        "title": "Trigger Beat Now",
+        "category": "Heartbeat",
+        "icon": "$(zap)"
+      },
+      {
+        "command": "heartbeat.setModeAutonomous",
+        "title": "Heartbeat: Set Mode → Autonomous"
+      },
+      {
+        "command": "heartbeat.setModeComposer",
+        "title": "Heartbeat: Set Mode → Composer"
+      },
+      {
+        "command": "heartbeat.setModePaused",
+        "title": "Heartbeat: Set Mode → Paused"
+      },
+      {
+        "command": "heartbeat.task.add",
+        "title": "Add Task",
+        "category": "Heartbeat",
+        "icon": "$(add)"
+      },
+      {
+        "command": "heartbeat.task.clearDone",
+        "title": "Heartbeat: Clear Completed Tasks"
+      },
+      {
+        "command": "heartbeat.agents.showPanel",
+        "title": "Heartbeat: Show Parallel Agents",
+        "icon": "$(server-process)"
+      },
+      {
+        "command": "heartbeat.task.addFromSelection",
+        "title": "Heartbeat: Add Task from Selection",
+        "icon": "$(book)"
+      },
+      {
+        "command": "heartbeat.agent.spawnForFile",
+        "title": "Heartbeat: Spawn Agent for This File",
+        "icon": "$(server-process)"
+      },
+      {
+        "command": "heartbeat.quickActions",
+        "title": "Heartbeat: Quick Actions",
+        "icon": "$(zap)"
+      },
+      {
+        "command": "heartbeat.task.focus",
+        "title": "Focus Task"
+      },
+      {
+        "command": "heartbeat.task.spawnAgent",
+        "title": "Spawn Agent for Task"
+      },
+      {
+        "command": "heartbeat.task.markDone",
+        "title": "Mark Done"
+      },
+      {
+        "command": "heartbeat.task.delete",
+        "title": "Delete Task"
+      },
+      {
+        "command": "heartbeat.task.addForFile",
+        "title": "Add Task for This File"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "heartbeat.openDashboard",
+        "key": "ctrl+shift+h",
+        "mac": "cmd+shift+h"
+      },
+      {
+        "command": "heartbeat.triggerBeat",
+        "key": "ctrl+shift+b",
+        "mac": "cmd+shift+b"
+      },
+      {
+        "command": "heartbeat.task.add",
+        "key": "ctrl+shift+t",
+        "mac": "cmd+shift+t",
+        "when": "editorFocus"
+      },
+      {
+        "command": "heartbeat.task.addFromSelection",
+        "key": "ctrl+shift+alt+t",
+        "mac": "cmd+shift+alt+t",
+        "when": "editorTextFocus && editorHasSelection"
+      },
+      {
+        "command": "heartbeat.quickActions",
+        "key": "ctrl+shift+;",
+        "mac": "cmd+shift+;",
+        "when": "editorFocus"
+      }
+    ],
+    "configuration": {
+      "title": "Heartbeat",
+      "properties": {
+        "heartbeat.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Master on/off switch"
+        },
+        "heartbeat.apiEndpoint": {
+          "type": "string",
+          "default": "https://your-server.com/api/heartbeat",
+          "description": "External endpoint to POST heartbeat payloads to (optional)"
+        },
+        "heartbeat.apiKey": {
+          "type": "string",
+          "default": "",
+          "description": "Bearer token for external heartbeat endpoint"
+        },
+        "heartbeat.intervalSeconds": {
+          "type": "number",
+          "default": 120,
+          "minimum": 30,
+          "maximum": 600,
+          "description": "Minimum seconds between editor heartbeat payloads"
+        },
+        "heartbeat.idleThresholdSeconds": {
+          "type": "number",
+          "default": 300,
+          "minimum": 60,
+          "description": "Seconds of inactivity before session is considered idle"
+        },
+        "heartbeat.excludePatterns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "**/.git/**",
+            "**/node_modules/**",
+            "**/*.env",
+            "**/*.lock"
+          ],
+          "description": "Glob patterns for files to exclude from tracking"
+        },
+        "heartbeat.logLevel": {
+          "type": "string",
+          "enum": [
+            "off",
+            "error",
+            "info",
+            "debug"
+          ],
+          "default": "info",
+          "description": "Output channel log verbosity"
+        },
+        "heartbeat.orchestrator.mode": {
+          "type": "string",
+          "enum": [
+            "autonomous",
+            "composer",
+            "paused"
+          ],
+          "enumDescriptions": [
+            "Call Anthropic API directly on each beat — fully autonomous tool execution + parallel agent orchestration",
+            "Post beat context to Cursor composer — interactive orchestration",
+            "Orchestrator paused — no beats fired"
+          ],
+          "default": "paused",
+          "description": "Orchestrator operating mode"
+        },
+        "heartbeat.orchestrator.anthropicApiKey": {
+          "type": "string",
+          "default": "",
+          "description": "Anthropic API key for autonomous mode (claude-opus-4-6 or claude-sonnet-4-6)"
+        },
+        "heartbeat.orchestrator.model": {
+          "type": "string",
+          "default": "claude-opus-4-6",
+          "enum": [
+            "claude-opus-4-6",
+            "claude-sonnet-4-6",
+            "claude-haiku-4-5-20251001"
+          ],
+          "description": "Anthropic model for autonomous mode"
+        },
+        "heartbeat.orchestrator.defaultBeatIntervalSeconds": {
+          "type": "number",
+          "default": 120,
+          "minimum": 30,
+          "description": "Default seconds between orchestrator beats (agent can override via scheduleNextBeat). Automatically shortened to 45s when parallel agents are running."
+        },
+        "heartbeat.orchestrator.includeCodeSnippet": {
+          "type": "boolean",
+          "default": true,
+          "description": "Include ±10 lines around cursor in beat context (uses ~1500 chars of context window)"
+        },
+        "heartbeat.orchestrator.composerInstruction": {
+          "type": "string",
+          "default": "",
+          "description": "Custom instruction appended to composer-mode beat prompts"
+        },
+        "heartbeat.orchestrator.allowedGitCommands": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "git status",
+            "git log",
+            "git diff",
+            "git show",
+            "git blame",
+            "git branch",
+            "git stash list",
+            "git ls-files"
+          ],
+          "description": "Whitelisted git command prefixes the orchestrator may run via runGit tool"
+        },
+        "heartbeat.orchestrator.maxParallelAgents": {
+          "type": "number",
+          "default": 8,
+          "minimum": 2,
+          "maximum": 16,
+          "description": "Maximum number of parallel sub-agents that can run simultaneously. Each agent opens a separate Cursor composer session."
+        },
+        "heartbeat.orchestrator.agentHistoryHours": {
+          "type": "number",
+          "default": 4,
+          "minimum": 1,
+          "maximum": 48,
+          "description": "Hours to keep completed/cancelled/failed agent history before pruning"
+        },
+        "heartbeat.orchestrator.warnOnScopeEdit": {
+          "type": "boolean",
+          "default": true,
+          "description": "Log a warning when you manually edit a file that is owned by a running parallel agent's file scope"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint src --ext ts"
+  },
+  "devDependencies": {
+    "@types/minimatch": "^5.1.2",
+    "@types/node": "^18.0.0",
+    "@types/vscode": "^1.80.0",
+    "typescript": "^5.0.0",
+    "vitest": "^2.0.0"
+  },
+  "dependencies": {
+    "cursor-heartbeat": "file:",
+    "minimatch": "^9.0.0"
+  }
+}
